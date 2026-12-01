@@ -35,13 +35,13 @@ helm search repo apps/argocd-gitops-platform --versions
 Display the documented default `values.yaml` bundled inside a specific chart version:
 
 ```bash
-helm show values apps/argocd-gitops-platform --version 2.0.0
+helm show values apps/argocd-gitops-platform --version 2.1.0
 ```
 
 Inspect the strict `values.schema.json` contract when a chart provides schema validation:
 
 ```bash
-helm show all apps/argocd-gitops-platform --version 2.0.0
+helm show all apps/argocd-gitops-platform --version 2.1.0
 ```
 
 ## Preview and install
@@ -49,13 +49,13 @@ helm show all apps/argocd-gitops-platform --version 2.0.0
 Render manifests locally with your values file before touching the cluster:
 
 ```bash
-helm template argocd-gitops apps/argocd-gitops-platform --version 2.0.0 --namespace argocd --values values.yaml
+helm template argocd-gitops apps/argocd-gitops-platform --version 2.1.0 --namespace argocd --values values.yaml
 ```
 
 Perform an idempotent server-side install or upgrade pinned to an explicit version:
 
 ```bash
-helm upgrade --install argocd-gitops apps/argocd-gitops-platform --version 2.0.0 --namespace argocd --values values.yaml
+helm upgrade --install argocd-gitops apps/argocd-gitops-platform --version 2.1.0 --namespace argocd --values values.yaml
 ```
 
 > [!IMPORTANT]

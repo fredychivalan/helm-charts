@@ -35,7 +35,7 @@ global:
           maxDuration: 3m
 appProjects:
   platform-apps:
-    enabled: true
+    enabled: false
     description: Proyecto aislado para cargas gestionadas por ApplicationSets
     sourceRepos:
       - https://charts.example.com
@@ -50,7 +50,7 @@ appProjects:
       warn: true
 appsetsHelm:
   example-helm-workloads:
-    enabled: true
+    enabled: false
     applicationNameTemplate: '{{ .metadata.labels.environment }}-{{ .path.basename }}'
     destination:
       server: '{{ .server }}'
@@ -71,7 +71,7 @@ appsetsHelm:
             - apps/helm/*/helm-config.yaml
 appsetsKustomize:
   example-kustomize-workloads:
-    enabled: true
+    enabled: false
     applicationNameTemplate: '{{ .metadata.labels.environment }}-{{ .path.basename }}'
     destination:
       server: '{{ .server }}'

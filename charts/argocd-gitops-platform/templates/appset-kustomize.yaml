@@ -3,6 +3,7 @@
 {{- $globalDefaults := default dict $global.defaults -}}
 {{- $globalK := default dict $globalDefaults.kustomize -}}
 {{- if .Values.appsetsKustomize -}}
+{{- $docIndex := 0 -}}
 {{- range $appName := (keys .Values.appsetsKustomize | sortAlpha) -}}
 {{- $appConfig := index $root.Values.appsetsKustomize $appName -}}
 {{- if eq (default false $appConfig.enabled) true }}
@@ -28,7 +29,14 @@
 {{- $labels := mergeOverwrite (deepCopy (default dict $global.applicationLabels)) (deepCopy (default dict $appConfig.applicationLabels)) -}}
 {{- $annotations := mergeOverwrite (deepCopy (default dict $global.applicationAnnotations)) (deepCopy (default dict $appConfig.applicationAnnotations)) -}}
 {{- $mergedSync := include "argocd-gitops-platform.mergeSyncPolicy" (dict "global" $globalDefaults.syncPolicy "tenant" $appConfig.syncPolicy) -}}
+{{- $mergedAppSetSync := include "argocd-gitops-platform.mergeAppSetSyncPolicy" (dict "global" $globalDefaults.applicationSetSyncPolicy "tenant" $appConfig.applicationSetSyncPolicy) -}}
+{{- $effectiveFinalizers := default list $global.finalizers -}}
+{{- if hasKey $appConfig "finalizers" -}}
+  {{- $effectiveFinalizers = default list $appConfig.finalizers -}}
+{{- end -}}
 {{- $ignoreDiff := concat (default list $globalDefaults.ignoreDifferences) (default list $appConfig.ignoreDifferences) -}}
+{{- if gt $docIndex 0 }}{{ "\n" }}{{- end -}}
+{{- $docIndex = add $docIndex 1 -}}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
@@ -41,6 +49,10 @@ spec:
   goTemplate: true
   goTemplateOptions:
     - "missingkey=error"
+  {{- if $mergedAppSetSync }}
+  syncPolicy:
+    {{- $mergedAppSetSync | nindent 4 }}
+  {{- end }}
   generators:
     - matrix:
         generators:
@@ -75,9 +87,9 @@ spec:
   template:
     metadata:
       name: {{ default "{{ .metadata.labels.environment }}-{{ .path.basename }}" $appConfig.applicationNameTemplate | quote }}
-      {{- if $global.finalizers }}
+      {{- if gt (len $effectiveFinalizers) 0 }}
       finalizers:
-        {{- toYaml $global.finalizers | nindent 8 }}
+        {{- toYaml $effectiveFinalizers | nindent 8 }}
       {{- end }}
       labels:
         environment: {{ "{{ .metadata.labels.environment }}" | quote }}

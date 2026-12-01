@@ -3,6 +3,7 @@
 {{- $globalDefaults := default dict $global.defaults -}}
 {{- $globalHelm := default dict $globalDefaults.helm -}}
 {{- if .Values.appsetsHelm -}}
+{{- $docIndex := 0 -}}
 {{- range $appName := (keys .Values.appsetsHelm | sortAlpha) -}}
 {{- $appConfig := index $root.Values.appsetsHelm $appName -}}
 {{- if eq (default false $appConfig.enabled) true }}
@@ -18,13 +19,22 @@
 {{- $labels := mergeOverwrite (deepCopy (default dict $global.applicationLabels)) (deepCopy (default dict $appConfig.applicationLabels)) -}}
 {{- $annotations := mergeOverwrite (deepCopy (default dict $global.applicationAnnotations)) (deepCopy (default dict $appConfig.applicationAnnotations)) -}}
 {{- $mergedSync := include "argocd-gitops-platform.mergeSyncPolicy" (dict "global" $globalDefaults.syncPolicy "tenant" $appConfig.syncPolicy) -}}
+{{- $mergedAppSetSync := include "argocd-gitops-platform.mergeAppSetSyncPolicy" (dict "global" $globalDefaults.applicationSetSyncPolicy "tenant" $appConfig.applicationSetSyncPolicy) -}}
+{{- $effectiveFinalizers := default list $global.finalizers -}}
+{{- if hasKey $appConfig "finalizers" -}}
+  {{- $effectiveFinalizers = default list $appConfig.finalizers -}}
+{{- end -}}
 {{- $ignoreDiff := concat (default list $globalDefaults.ignoreDifferences) (default list $appConfig.ignoreDifferences) -}}
 {{- $globalValueFiles := default list $globalHelm.valueFiles -}}
-{{- $tenantValueFiles := list -}}
-{{- if and $override.helm $override.helm.valueFiles -}}
-  {{- $tenantValueFiles = $override.helm.valueFiles -}}
-{{- end -}}
+{{- $tenantHelm := default dict $override.helm -}}
+{{- $releaseName := default "" $tenantHelm.releaseName -}}
+{{- $hasSkipCrds := and (hasKey $tenantHelm "skipCrds") (kindIs "bool" (index $tenantHelm "skipCrds")) -}}
+{{- $hasIgnoreMissing := and (hasKey $tenantHelm "ignoreMissingValueFiles") (kindIs "bool" (index $tenantHelm "ignoreMissingValueFiles")) -}}
+{{- $tenantValueFiles := default list $tenantHelm.valueFiles -}}
 {{- $allValueFiles := concat $globalValueFiles $tenantValueFiles -}}
+{{- $hasHelmBlock := or $releaseName $hasSkipCrds $hasIgnoreMissing (gt (len $allValueFiles) 0) -}}
+{{- if gt $docIndex 0 }}{{ "\n" }}{{- end -}}
+{{- $docIndex = add $docIndex 1 -}}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
@@ -37,6 +47,10 @@ spec:
   goTemplate: true
   goTemplateOptions:
     - "missingkey=error"
+  {{- if $mergedAppSetSync }}
+  syncPolicy:
+    {{- $mergedAppSetSync | nindent 4 }}
+  {{- end }}
   generators:
     - matrix:
         generators:
@@ -56,16 +70,24 @@ spec:
               values:
                 {{- toYaml $git.values | nindent 16 }}
               {{- end }}
+              {{- if $git.directories }}
+              directories:
+                {{- range $dir := $git.directories }}
+                - path: {{ $dir | quote }}
+                {{- end }}
+              {{- end }}
+              {{- if $git.files }}
               files:
                 {{- range $file := $git.files }}
                 - path: {{ $file | quote }}
                 {{- end }}
+              {{- end }}
   template:
     metadata:
       name: {{ default "{{ .metadata.labels.environment }}-{{ .path.basename }}" $appConfig.applicationNameTemplate | quote }}
-      {{- if $global.finalizers }}
+      {{- if gt (len $effectiveFinalizers) 0 }}
       finalizers:
-        {{- toYaml $global.finalizers | nindent 8 }}
+        {{- toYaml $effectiveFinalizers | nindent 8 }}
       {{- end }}
       labels:
         environment: {{ "{{ .metadata.labels.environment }}" | quote }}
@@ -85,12 +107,23 @@ spec:
         - repoURL: {{ $repoURL | quote }}
           targetRevision: {{ $targetRevision | quote }}
           chart: {{ $chart | quote }}
-          {{- if gt (len $allValueFiles) 0 }}
+          {{- if $hasHelmBlock }}
           helm:
+            {{- if $releaseName }}
+            releaseName: {{ $releaseName | quote }}
+            {{- end }}
+            {{- if $hasSkipCrds }}
+            skipCrds: {{ $tenantHelm.skipCrds }}
+            {{- end }}
+            {{- if $hasIgnoreMissing }}
+            ignoreMissingValueFiles: {{ $tenantHelm.ignoreMissingValueFiles }}
+            {{- end }}
+            {{- if gt (len $allValueFiles) 0 }}
             valueFiles:
               {{- range $valFile := $allValueFiles }}
               - {{ printf "$values/%s" $valFile | quote }}
               {{- end }}
+            {{- end }}
           {{- end }}
         - repoURL: {{ $git.repoURL | quote }}
           targetRevision: {{ $git.targetRevision | quote }}

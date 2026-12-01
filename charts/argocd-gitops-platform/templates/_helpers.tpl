@@ -86,3 +86,27 @@ Usage: {{ include "argocd-gitops-platform.mergeSyncPolicy" (dict "global" $globa
 {{- toYaml $out -}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+Optional merge of global and tenant ApplicationSet controller syncPolicy.
+Uses explicit hasKey/type checks so boolean false overrides true defaults.
+Usage: {{ include "argocd-gitops-platform.mergeAppSetSyncPolicy" (dict "global" $globalPolicy "tenant" $tenantPolicy) }}
+*/}}
+{{- define "argocd-gitops-platform.mergeAppSetSyncPolicy" -}}
+{{- $global := default dict .global -}}
+{{- $tenant := default dict .tenant -}}
+{{- $out := dict -}}
+{{- if and (hasKey $tenant "preserveResourcesOnDeletion") (kindIs "bool" (index $tenant "preserveResourcesOnDeletion")) -}}
+  {{- $_ := set $out "preserveResourcesOnDeletion" $tenant.preserveResourcesOnDeletion -}}
+{{- else if and (hasKey $global "preserveResourcesOnDeletion") (kindIs "bool" (index $global "preserveResourcesOnDeletion")) -}}
+  {{- $_ := set $out "preserveResourcesOnDeletion" $global.preserveResourcesOnDeletion -}}
+{{- end -}}
+{{- if and (hasKey $tenant "applicationsSync") $tenant.applicationsSync -}}
+  {{- $_ := set $out "applicationsSync" $tenant.applicationsSync -}}
+{{- else if and (hasKey $global "applicationsSync") $global.applicationsSync -}}
+  {{- $_ := set $out "applicationsSync" $global.applicationsSync -}}
+{{- end -}}
+{{- if gt (len $out) 0 -}}
+{{- toYaml $out -}}
+{{- end -}}
+{{- end -}}

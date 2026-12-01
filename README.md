@@ -16,7 +16,7 @@ Each chart is packaged and tagged independently (`<chart>-<version>`) so upgrade
 
 | Chart | Version | App version | Kubernetes range | Status | Documentation |
 | --- | --- | --- | --- | --- | --- |
-| **argocd-gitops-platform** | 2.0.0 | 3.6.3 | >=1.35.0-0 <1.38.0-0 | *Active* | [argocd-gitops-platform README](https://github.com/fredychivalan/helm-charts/blob/main/charts/argocd-gitops-platform/README.md) |
+| **argocd-gitops-platform** | 2.1.0 | 3.6.3 | >=1.35.0-0 | *Active* | [argocd-gitops-platform README](https://github.com/fredychivalan/helm-charts/blob/main/charts/argocd-gitops-platform/README.md) |
 | **aspnet** | 1.1.6 | 1.3.0 | >=1.20.0-0 | *Active* | [aspnet README](https://github.com/fredychivalan/helm-charts/blob/main/charts/aspnet/README.md) |
 | **laravel** | 1.2.8 | 1.6 | >=1.20.0-0 | *Active* | [laravel README](https://github.com/fredychivalan/helm-charts/blob/main/charts/laravel/README.md) |
 

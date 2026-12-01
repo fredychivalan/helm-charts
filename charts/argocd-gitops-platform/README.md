@@ -8,9 +8,9 @@ Verify that your target Kubernetes cluster and Argo CD installation match the lo
 
 | Component | Supported value |
 | --- | --- |
-| Chart | **argocd-gitops-platform** 2.0.0 |
+| Chart | **argocd-gitops-platform** 2.1.0 |
 | Argo CD CRDs | 3.6.3 (argoproj.io/v1alpha1) |
-| Kubernetes | >=1.35.0-0 <1.38.0-0 |
+| Kubernetes | >=1.35.0-0 |
 | Helm CLI | v3.14+ / v4.x |
 
 ## Installation
@@ -43,7 +43,7 @@ helm template argocd-gitops apps/argocd-gitops-platform --namespace argocd --val
 
 ### Multi-source Helm ApplicationSets
 
-Pair a non-empty `clusters` selector with Git file discovery so each workload reads global defaults and tenant overrides through `$values/`:
+Pair a non-empty `clusters` selector with Git directory or file discovery so each workload reads global defaults and tenant overrides through `$values/`:
 
 ```yaml
 appsetsHelm:
@@ -112,7 +112,7 @@ appsetsKustomize:
 ```
 
 > [!IMPORTANT]
-> By default, `global.allowDefaultProject` is false, empty `clusters` selectors are rejected by `values.schema.json`, and tenant `syncOptions` merge as a deduplicated union with global options so `CreateNamespace=true` is preserved when adding `ServerSideApply=true`.
+> By default, `global.allowDefaultProject` is false, sample entries in `values.yaml` ship with `enabled` set to false to avoid multi-release collisions in the same namespace, empty `clusters` selectors are rejected by `values.schema.json`, and tenant `syncOptions` merge as a deduplicated union with global options so `CreateNamespace=true` is preserved when adding `ServerSideApply=true`.
 
 ## Values reference
 
@@ -151,6 +151,7 @@ All keys are validated by a closed-world Draft-07 `values.schema.json` (`additio
 | `kustomize.components` | *string[]* | *Optional* | — | Global Kustomize components prepended before tenant components. |
 | `kustomize.patches` | *object[]* | *Optional* | — | Global Kustomize patches prepended before tenant patches. See [Kustomize patch](#kustomize-patch). |
 | `syncPolicy` | *object* | *Optional* | — | Baseline syncPolicy merged deterministically with each ApplicationSet override. See [Sync policy](#sync-policy). |
+| `applicationSetSyncPolicy` | *object* | *Optional* | — | Optional ApplicationSet controller syncPolicy inherited across ApplicationSets (disabled by default). See [ApplicationSet sync policy](#applicationset-sync-policy). |
 | `ignoreDifferences` | *object[]* | *Optional* | — | Global ignoreDifferences rules inherited by all Applications. See [Ignore differences](#ignore-differences). |
 
 ### AppProjects
@@ -186,8 +187,10 @@ Entries under `appsetsHelm.<name>` require lowercase kebab-case keys.
 | `enabled` | *boolean* | *Required* | true | Enables or disables rendering this ApplicationSet. |
 | `project` | *string* | *Optional* | — | Target Argo CD AppProject (inherits global.defaultProject when omitted). |
 | `applicationNameTemplate` | *string* | *Optional* | `{{ .metadata.labels.environment }}-{{ .path.basename }}` | Go template string used for generated Application metadata.name. |
+| `finalizers` | *string[]* | *Optional* | — | Optional override for metadata.finalizers on generated Applications (set [] to suppress global finalizers). |
 | `destination` | *object* | *Optional* | — | Target cluster and namespace override for generated Applications. See [Destination override](#destination-override). |
 | `syncPolicy` | *object* | *Optional* | — | SyncPolicy override merged deterministically with global.defaults.syncPolicy. See [Sync policy](#sync-policy). |
+| `applicationSetSyncPolicy` | *object* | *Optional* | — | Optional ApplicationSet controller syncPolicy merged over global defaults (disabled by default). See [ApplicationSet sync policy](#applicationset-sync-policy). |
 | `ignoreDifferences` | *object[]* | *Optional* | — | Additional ignoreDifferences rules appended after global rules. See [Ignore differences](#ignore-differences). |
 | `applicationLabels` | *object* | *Optional* | — | Labels merged onto Applications produced by this ApplicationSet. |
 | `applicationAnnotations` | *object* | *Optional* | — | Annotations merged onto Applications produced by this ApplicationSet. |
@@ -199,6 +202,9 @@ Entries under `appsetsHelm.<name>` require lowercase kebab-case keys.
 | `repoURL` | *string* | *Optional* | — | Override Helm or OCI chart repository URL. |
 | `targetRevision` | *string* | *Optional* | — | Override Helm chart version or OCI tag. |
 | `chart` | *string* | *Optional* | — | Override Helm chart name. |
+| `helm.releaseName` | *string* | *Optional* | — | Explicit Helm release name overriding Application metadata.name for generated resources. |
+| `helm.skipCrds` | *boolean* | *Optional* | — | Skips rendering CRDs bundled in the chart crds/ directory. |
+| `helm.ignoreMissingValueFiles` | *boolean* | *Optional* | — | Continues rendering when a listed valueFile does not exist in Git. |
 | `helm.valueFiles` | *string[]* | *Optional* | — | Ordered tenant value files prefixed with $values/. |
 
 #### Helm matrix generator
@@ -208,7 +214,8 @@ Entries under `appsetsHelm.<name>` require lowercase kebab-case keys.
 | `clusters` | *object* | *Required* | — | Non-empty cluster selector for matrix targeting. See [Cluster selector](#cluster-selector). |
 | `git.repoURL` | *string* | *Required* | — | Git repository URL hosting Helm value files and discovery paths. |
 | `git.targetRevision` | *string* | *Required* | — | Git branch, tag, or commit revision to track. |
-| `git.files` | *string[]* | *Required* | — | File glob patterns discovered by the Git generator. |
+| `git.directories` | *string[]* | *Optional* | — | Directory glob patterns discovered by the Git generator. |
+| `git.files` | *string[]* | *Optional* | — | File glob patterns discovered by the Git generator. |
 | `git.requeueAfterSeconds` | *integer* | *Optional* | — | Git generator polling interval in seconds. |
 | `git.pathParamPrefix` | *string* | *Optional* | — | Optional prefix applied to generated path parameters. |
 | `git.values` | *object* | *Optional* | — | Static key-value parameters exposed to the ApplicationSet template. |
@@ -222,8 +229,10 @@ Entries under `appsetsKustomize.<name>` require lowercase kebab-case keys.
 | `enabled` | *boolean* | *Required* | true | Enables or disables rendering this ApplicationSet. |
 | `project` | *string* | *Optional* | — | Target Argo CD AppProject (inherits global.defaultProject when omitted). |
 | `applicationNameTemplate` | *string* | *Optional* | `{{ .metadata.labels.environment }}-{{ .path.basename }}` | Go template string used for generated Application metadata.name. |
+| `finalizers` | *string[]* | *Optional* | — | Optional override for metadata.finalizers on generated Applications (set [] to suppress global finalizers). |
 | `destination` | *object* | *Optional* | — | Target cluster and namespace override for generated Applications. See [Destination override](#destination-override). |
 | `syncPolicy` | *object* | *Optional* | — | SyncPolicy override merged deterministically with global.defaults.syncPolicy. See [Sync policy](#sync-policy). |
+| `applicationSetSyncPolicy` | *object* | *Optional* | — | Optional ApplicationSet controller syncPolicy merged over global defaults (disabled by default). See [ApplicationSet sync policy](#applicationset-sync-policy). |
 | `ignoreDifferences` | *object[]* | *Optional* | — | Additional ignoreDifferences rules appended after global rules. See [Ignore differences](#ignore-differences). |
 | `applicationLabels` | *object* | *Optional* | — | Labels merged onto Applications produced by this ApplicationSet. |
 | `applicationAnnotations` | *object* | *Optional* | — | Annotations merged onto Applications produced by this ApplicationSet. |
@@ -291,6 +300,13 @@ Every `clusters` selector must define at least one `matchLabels` entry or `match
 | `retry.backoff.duration` | *string* | *Optional* | — | Initial backoff duration (for example 5s). |
 | `retry.backoff.factor` | *integer* | *Optional* | — | Backoff multiplier factor on consecutive retries. |
 | `retry.backoff.maxDuration` | *string* | *Optional* | — | Maximum backoff cap between retries (for example 3m). |
+
+#### ApplicationSet sync policy
+
+| Parameter | Type | Requirement | Default | Description |
+| --- | --- | --- | --- | --- |
+| `preserveResourcesOnDeletion` | *boolean* | *Optional* | — | Prevents cascade deletion of live Kubernetes resources when a generated Application is removed. |
+| `applicationsSync` | *string* | *Optional* | — | Controls which Application lifecycle operations the ApplicationSet controller performs (create-only, create-update, create-delete, or sync). |
 
 #### Kustomize patch
 

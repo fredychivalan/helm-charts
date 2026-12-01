@@ -251,6 +251,27 @@
               "minLength": 1,
               "type": "string"
             },
+            "applicationSetSyncPolicy": {
+              "additionalProperties": false,
+              "description": "Optional ApplicationSet controller syncPolicy merged over global defaults (disabled by default).",
+              "properties": {
+                "applicationsSync": {
+                  "description": "Controls which Application lifecycle operations the ApplicationSet controller performs (create-only, create-update, create-delete, or sync).",
+                  "enum": [
+                    "create-only",
+                    "create-update",
+                    "create-delete",
+                    "sync"
+                  ],
+                  "type": "string"
+                },
+                "preserveResourcesOnDeletion": {
+                  "description": "Prevents cascade deletion of live Kubernetes resources when a generated Application is removed.",
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
             "destination": {
               "additionalProperties": false,
               "description": "Target cluster and namespace override for generated Applications.",
@@ -284,13 +305,21 @@
               "description": "Enables or disables rendering this ApplicationSet.",
               "type": "boolean"
             },
+            "finalizers": {
+              "description": "Optional override for metadata.finalizers on generated Applications (set [] to suppress global finalizers).",
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
             "generators": {
               "additionalProperties": false,
-              "description": "Matrix generator pairing clusters and Git file discovery.",
+              "description": "Matrix generator pairing clusters and Git directory or file discovery.",
               "properties": {
                 "matrix": {
                   "additionalProperties": false,
-                  "description": "Matrix generator combining cluster selection and Git file discovery.",
+                  "description": "Matrix generator combining cluster selection and Git directory or file discovery.",
                   "properties": {
                     "clusters": {
                       "additionalProperties": false,
@@ -362,8 +391,29 @@
                     },
                     "git": {
                       "additionalProperties": false,
-                      "description": "Git file discovery source.",
+                      "anyOf": [
+                        {
+                          "required": [
+                            "directories"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "files"
+                          ]
+                        }
+                      ],
+                      "description": "Git directory or file discovery source.",
                       "properties": {
+                        "directories": {
+                          "description": "Directory glob patterns discovered by the Git generator.",
+                          "items": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "minItems": 1,
+                          "type": "array"
+                        },
                         "files": {
                           "description": "File glob patterns discovered by the Git generator.",
                           "items": {
@@ -407,7 +457,6 @@
                         }
                       },
                       "required": [
-                        "files",
                         "repoURL",
                         "targetRevision"
                       ],
@@ -559,7 +608,7 @@
             },
             "targetSourceOverride": {
               "additionalProperties": false,
-              "description": "Helm chart coordinate and tenant valueFiles overrides.",
+              "description": "Helm chart coordinate and tenant Helm options overrides.",
               "properties": {
                 "chart": {
                   "description": "Override Helm chart name.",
@@ -568,8 +617,21 @@
                 },
                 "helm": {
                   "additionalProperties": false,
-                  "description": "Tenant-specific Helm valueFiles appended after global defaults.",
+                  "description": "Tenant-specific Helm options and valueFiles appended after global defaults.",
                   "properties": {
+                    "ignoreMissingValueFiles": {
+                      "description": "Continues rendering when a listed valueFile does not exist in Git.",
+                      "type": "boolean"
+                    },
+                    "releaseName": {
+                      "description": "Explicit Helm release name overriding Application metadata.name for generated resources.",
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "skipCrds": {
+                      "description": "Skips rendering CRDs bundled in the chart crds/ directory.",
+                      "type": "boolean"
+                    },
                     "valueFiles": {
                       "description": "Ordered tenant value files prefixed with $values/.",
                       "items": {
@@ -637,6 +699,27 @@
               "minLength": 1,
               "type": "string"
             },
+            "applicationSetSyncPolicy": {
+              "additionalProperties": false,
+              "description": "Optional ApplicationSet controller syncPolicy merged over global defaults (disabled by default).",
+              "properties": {
+                "applicationsSync": {
+                  "description": "Controls which Application lifecycle operations the ApplicationSet controller performs (create-only, create-update, create-delete, or sync).",
+                  "enum": [
+                    "create-only",
+                    "create-update",
+                    "create-delete",
+                    "sync"
+                  ],
+                  "type": "string"
+                },
+                "preserveResourcesOnDeletion": {
+                  "description": "Prevents cascade deletion of live Kubernetes resources when a generated Application is removed.",
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
             "destination": {
               "additionalProperties": false,
               "description": "Target cluster and namespace override for generated Applications.",
@@ -669,6 +752,14 @@
               "default": true,
               "description": "Enables or disables rendering this ApplicationSet.",
               "type": "boolean"
+            },
+            "finalizers": {
+              "description": "Optional override for metadata.finalizers on generated Applications (set [] to suppress global finalizers).",
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
             },
             "generators": {
               "additionalProperties": false,
@@ -1181,6 +1272,27 @@
           "additionalProperties": false,
           "description": "Shared source, syncPolicy, and ignoreDifferences defaults.",
           "properties": {
+            "applicationSetSyncPolicy": {
+              "additionalProperties": false,
+              "description": "Optional ApplicationSet controller syncPolicy inherited across ApplicationSets (disabled by default).",
+              "properties": {
+                "applicationsSync": {
+                  "description": "Controls which Application lifecycle operations the ApplicationSet controller performs (create-only, create-update, create-delete, or sync).",
+                  "enum": [
+                    "create-only",
+                    "create-update",
+                    "create-delete",
+                    "sync"
+                  ],
+                  "type": "string"
+                },
+                "preserveResourcesOnDeletion": {
+                  "description": "Prevents cascade deletion of live Kubernetes resources when a generated Application is removed.",
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
             "helm": {
               "additionalProperties": false,
               "description": "Flat global defaults for multi-source Helm workloads.",
