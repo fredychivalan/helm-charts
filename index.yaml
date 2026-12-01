@@ -44,6 +44,37 @@ entries:
       artifacthub.io/prerelease: "false"
     apiVersion: v2
     appVersion: 3.6.3
+    created: "2026-12-01T05:57:06.437463538Z"
+    description: Helm chart for declarative Argo CD GitOps platform orchestration
+      (AppProject, ApplicationSet Matrix Generators for Helm multi-source and Kustomize,
+      and workload governance).
+    digest: fe0a1ba3a2b3e7be77e7e9b6b17ceede85cb81b07d88bfcdc799f6948632ed1a
+    home: https://fredychivalan.github.io/helm-charts
+    keywords:
+    - argocd
+    - gitops
+    - applicationset
+    - application
+    - appproject
+    - helm
+    - kustomize
+    kubeVersion: '>=1.35.0-0'
+    maintainers:
+    - email: c3.fredy@gmail.com
+      name: Fredy Chivalán
+    name: argocd-gitops-platform
+    type: application
+    urls:
+    - https://github.com/fredychivalan/helm-charts/releases/download/argocd-gitops-platform-2.1.0/argocd-gitops-platform-2.1.0.tgz
+    version: 2.1.0
+  - annotations:
+      artifacthub.io/license: Apache-2.0
+      artifacthub.io/maintainers: |-
+        - name: Fredy Chivalán
+          email: c3.fredy@gmail.com
+      artifacthub.io/prerelease: "false"
+    apiVersion: v2
+    appVersion: 3.6.3
     created: "2026-11-26T22:59:13.104913867Z"
     description: Helm chart for declarative Argo CD GitOps platform orchestration
       (AppProject, ApplicationSet Matrix Generators for Helm multi-source and Kustomize,
@@ -191,4 +222,4 @@ entries:
     urls:
     - https://github.com/fredychivalan/helm-charts/releases/download/laravel-1.2.5/laravel-1.2.5.tgz
     version: 1.2.5
-generated: "2026-11-26T22:59:13.104937091Z"
+generated: "2026-12-01T05:57:06.437482418Z"
